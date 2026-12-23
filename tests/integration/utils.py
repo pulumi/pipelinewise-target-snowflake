@@ -30,9 +30,6 @@ def get_db_config():
     config['s3_key_prefix'] = os.environ.get('TARGET_SNOWFLAKE_S3_KEY_PREFIX')
     config['s3_acl'] = os.environ.get('TARGET_SNOWFLAKE_S3_ACL')
 
-    # External stage in snowflake with client side encryption details
-    config['client_side_encryption_master_key'] = os.environ.get('CLIENT_SIDE_ENCRYPTION_MASTER_KEY')
-
     # --------------------------------------------------------------------------
     # The following variables needs to be empty.
     # The tests cases will set them automatically whenever it's needed

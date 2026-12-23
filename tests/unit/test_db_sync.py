@@ -56,6 +56,10 @@ class TestDBSync(unittest.TestCase):
         # Minimal configuration should pass - (nr_of_errors == 0)
         self.assertEqual(len(validator(minimal_config)), 0)
 
+        # Client-side encryption is not supported
+        self.assertEqual(validator({**minimal_config, 'client_side_encryption_master_key': 'dummy-value'}),
+                         ["'client_side_encryption_master_key' is not supported."])
+
         # Configuration without schema references - (nr_of_errors >= 0)
         config_with_no_schema = minimal_config.copy()
         config_with_no_schema.pop('default_target_schema')
@@ -221,6 +225,26 @@ class TestDBSync(unittest.TestCase):
             'schema': 'test_schema',
             'table': 'test_table'
         })
+
+    @patch('target_snowflake.db_sync.snowflake.connector.connect')
+    @patch('target_snowflake.db_sync.DbSync.query')
+    def test_query_tag_is_sent_only_when_set(self, query_patch, connect_patch):
+        query_patch.return_value = [{'type': 'CSV'}]
+        config = {
+            'account': "dummy-value",
+            'dbname': "dummy-value",
+            'user': "dummy-value",
+            'password': "dummy-value",
+            'warehouse': "dummy-value",
+            'default_target_schema': "dummy-value",
+            'file_format': "dummy-value"
+        }
+
+        db_sync.DbSync(config).open_connection()
+        self.assertNotIn('QUERY_TAG', connect_patch.call_args.kwargs['session_parameters'])
+
+        db_sync.DbSync({**config, 'query_tag': 'my-tag'}).open_connection()
+        self.assertEqual(connect_patch.call_args.kwargs['session_parameters']['QUERY_TAG'], 'my-tag')
 
     @patch('target_snowflake.db_sync.DbSync.query')
     def test_parallelism(self, query_patch):

@@ -51,6 +51,9 @@ confidence=
 # either give multiple identifier separated by comma (,) or put this option
 # multiple time. See also the "--disable" option for examples.
 disable=wrong-import-order,
+        assignment-from-no-return,  # false positive on the connector's fetchall
+        too-many-positional-arguments,
+        unnecessary-lambda-assignment,
         broad-except,
         missing-module-docstring,
         duplicate-code,  # not useful until a major code refactoring
@@ -172,7 +175,6 @@ enable=import-error,
        unsupported-binary-operation,
        not-callable,
        redundant-keyword-arg,
-       assignment-from-no-return,
        assignment-from-none,
        not-context-manager,
        repeated-keyword,
