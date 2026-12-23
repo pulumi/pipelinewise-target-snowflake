@@ -112,7 +112,7 @@ class TestIntegration(unittest.TestCase):
         """
         This is a helper assertion that checks if every data from the message-with-three-streams.json
         file is available in Snowflake tables correctly.
-        Useful to check different loading methods (unencrypted, Client-Side encryption, gzip, etc.)
+        Useful to check different loading methods (gzip, etc.)
         without duplicating assertions
         """
         snowflake = DbSync(self.config)
@@ -337,34 +337,12 @@ class TestIntegration(unittest.TestCase):
                                           "SELECT 5 col1, 6 col2 WHERE 1 = 2"]),
                          [])
 
-    def test_loading_tables_with_no_encryption(self):
+    def test_loading_tables(self):
         """Loading multiple tables from the same input tap with various columns types"""
         tap_lines = test_utils.get_test_tap_lines('messages-with-three-streams.json')
-
-        # Turning off client-side encryption and load
-        self.config['client_side_encryption_master_key'] = ''
         self.persist_lines_with_cache(tap_lines)
 
         self.assert_three_streams_are_into_snowflake()
-
-    def test_loading_tables_with_client_side_encryption(self):
-        """Loading multiple tables from the same input tap with various columns types"""
-        tap_lines = test_utils.get_test_tap_lines('messages-with-three-streams.json')
-
-        # Turning on client-side encryption and load
-        self.config['client_side_encryption_master_key'] = os.environ.get('CLIENT_SIDE_ENCRYPTION_MASTER_KEY')
-        self.persist_lines_with_cache(tap_lines)
-
-        self.assert_three_streams_are_into_snowflake()
-
-    def test_loading_tables_with_client_side_encryption_and_wrong_master_key(self):
-        """Loading multiple tables from the same input tap with various columns types"""
-        tap_lines = test_utils.get_test_tap_lines('messages-with-three-streams.json')
-
-        # Turning on client-side encryption and load but using a well formatted but wrong master key
-        self.config['client_side_encryption_master_key'] = "Wr0n6m45t3rKeY0123456789a0123456789a0123456="
-        with self.assertRaises(ProgrammingError):
-            self.persist_lines_with_cache(tap_lines)
 
     def test_loading_tables_with_metadata_columns(self):
         """Loading multiple tables from the same input tap with various columns types"""
@@ -1013,7 +991,6 @@ class TestIntegration(unittest.TestCase):
         """Loading multiple tables from the same input tap using custom temp directory"""
         tap_lines = test_utils.get_test_tap_lines('messages-with-three-streams.json')
 
-        # Turning on client-side encryption and load
         self.config['temp_dir'] = ('~/.pipelinewise/tmp')
         self.persist_lines_with_cache(tap_lines)
 
@@ -1119,7 +1096,7 @@ class TestIntegration(unittest.TestCase):
         """Loading multiple tables with compression turned off"""
         tap_lines = test_utils.get_test_tap_lines('messages-with-three-streams.json')
 
-        # Turning off client-side encryption and load
+        # Turning off compression and load
         self.config['no_compression'] = True
         self.persist_lines_with_cache(tap_lines)
 
@@ -1246,7 +1223,6 @@ class TestIntegration(unittest.TestCase):
         self.config['archive_load_files'] = True
         self.config['archive_load_files_s3_prefix'] = 'archive_folder'
         self.config['tap_id'] = 'test_tap_id'
-        self.config['client_side_encryption_master_key'] = ''
 
         s3_bucket = self.config['s3_bucket']
 

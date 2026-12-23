@@ -1,3 +1,11 @@
+3.0.0 (2026-12-22)
+-------------------
+
+*Changes*
+- Update `snowflake-connector-python[pandas]` to 5.4.0. This needs Python 3.11 or later.
+- Remove client-side encryption for S3 stages. Connector 5 does not have the encryption helpers.
+
+
 2.3.0 (2023-08-08)
 -------------------
 

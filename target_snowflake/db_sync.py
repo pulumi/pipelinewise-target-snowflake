@@ -58,6 +58,10 @@ def validate_config(config):
     if not config.get('password') and not config.get('private_key'):
         errors.append("One of 'password' or 'private_key' is required.")
 
+    # Connector 5 removed the encryption helpers that this option needs
+    if config.get('client_side_encryption_master_key'):
+        errors.append("'client_side_encryption_master_key' is not supported.")
+
     # Check target schema config
     config_default_target_schema = config.get('default_target_schema', None)
     config_schema_mapping = config.get('schema_mapping', None)
@@ -309,6 +313,18 @@ class DbSync:
         if self.stream_schema_message:
             stream = self.stream_schema_message['stream']
 
+        session_parameters = {
+            # Quoted identifiers should be case sensitive
+            'QUOTED_IDENTIFIERS_IGNORE_CASE': 'FALSE',
+        }
+        query_tag = create_query_tag(self.connection_config.get('query_tag'),
+                                     database=self.connection_config['dbname'],
+                                     schema=self.schema_name,
+                                     table=self.table_name(stream, False, True))
+        # Connector 5 sends None as the text "null"
+        if query_tag:
+            session_parameters['QUERY_TAG'] = query_tag
+
         return snowflake.connector.connect(
             user=self.connection_config['user'],
             **credentials(self.connection_config),
@@ -317,14 +333,7 @@ class DbSync:
             warehouse=self.connection_config['warehouse'],
             role=self.connection_config.get('role', None),
             autocommit=True,
-            session_parameters={
-                # Quoted identifiers should be case sensitive
-                'QUOTED_IDENTIFIERS_IGNORE_CASE': 'FALSE',
-                'QUERY_TAG': create_query_tag(self.connection_config.get('query_tag'),
-                                              database=self.connection_config['dbname'],
-                                              schema=self.schema_name,
-                                              table=self.table_name(stream, False, True))
-            }
+            session_parameters=session_parameters
         )
 
     def query(self, query: Union[str, List[str]], params: Dict = None, max_records=0) -> List[Dict]:

@@ -5,9 +5,6 @@ import os
 import boto3
 import datetime
 
-from snowflake.connector.encryption_util import SnowflakeEncryptionUtil
-from snowflake.connector.storage_client import SnowflakeFileEncryptionMaterial
-
 from .base_upload_client import BaseUploadClient
 
 
@@ -55,38 +52,8 @@ class S3UploadClient(BaseUploadClient):
         s3_key = f"{s3_key_prefix}pipelinewise_{stream}_{timestamp}_{os.path.basename(file)}"
         self.logger.info('Target S3 bucket: %s, local file: %s, S3 key: %s', bucket, file, s3_key)
 
-        # Encrypt csv if client side encryption enabled
-        master_key = self.connection_config.get('client_side_encryption_master_key', '')
-        if master_key != '':
-            # Encrypt the file
-            encryption_material = SnowflakeFileEncryptionMaterial(
-                query_stage_master_key=master_key,
-                query_id='',
-                smk_id=0
-            )
-            encryption_metadata, encrypted_file = SnowflakeEncryptionUtil.encrypt_file(
-                encryption_material,
-                file,
-                tmp_dir=temp_dir
-            )
-
-            # Upload to s3
-            extra_args = {'ACL': s3_acl} if s3_acl else {}
-
-            # Send key and iv in the metadata, that will be required to decrypt and upload the encrypted file
-            extra_args['Metadata'] = {
-                'x-amz-key': encryption_metadata.key,
-                'x-amz-iv': encryption_metadata.iv
-            }
-            self.s3_client.upload_file(encrypted_file, bucket, s3_key, ExtraArgs=extra_args)
-
-            # Remove the uploaded encrypted file
-            os.remove(encrypted_file)
-
-        # Upload to S3 without encrypting
-        else:
-            extra_args = {'ACL': s3_acl} if s3_acl else None
-            self.s3_client.upload_file(file, bucket, s3_key, ExtraArgs=extra_args)
+        extra_args = {'ACL': s3_acl} if s3_acl else None
+        self.s3_client.upload_file(file, bucket, s3_key, ExtraArgs=extra_args)
 
         return s3_key
 
